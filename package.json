@@ -1,0 +1,26 @@
+{
+  "name": "product-service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Products, categories, brands, variants and server-side prices (Phase 1).",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "@types/pg": "^8.11.10"
+  }
+}
