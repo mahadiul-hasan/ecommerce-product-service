@@ -1,0 +1,163 @@
+// Product service contract — platform.v1
+// Contract-first: services generate code from this file in their own repo.
+// Breaking changes require a new package version (platform.v2).
+syntax = "proto3";
+
+package platform.v1;
+
+import "common.proto";
+
+option go_package = "example.com/platform/contracts/gen/go/platformv1;platformv1";
+
+// Product catalog. Prices live here and are read server-side at checkout;
+// clients send product IDs and quantities, never amounts. Flexible
+// attributes are stored in MongoDB by the service; core fields in Postgres.
+service ProductService {
+  rpc CreateProduct(CreateProductRequest) returns (Product);
+  rpc GetProduct(GetProductRequest) returns (Product);
+  rpc GetProductBySlug(GetProductBySlugRequest) returns (Product);
+  rpc UpdateProduct(UpdateProductRequest) returns (Product);
+  rpc DeleteProduct(DeleteProductRequest) returns (Empty);
+  rpc ListProducts(ListProductsRequest) returns (ListProductsResponse);
+  rpc CreateCategory(CreateCategoryRequest) returns (Category);
+  rpc UpdateCategory(UpdateCategoryRequest) returns (Category);
+  rpc ListCategories(ListCategoriesRequest) returns (ListCategoriesResponse);
+  // Batch price lookup for checkout. The order service re-reads prices here
+  // instead of trusting anything the frontend sent.
+  rpc GetPrices(GetPricesRequest) returns (GetPricesResponse);
+}
+
+enum ProductStatus {
+  PRODUCT_STATUS_UNSPECIFIED = 0;
+  PRODUCT_STATUS_DRAFT = 1;
+  PRODUCT_STATUS_ACTIVE = 2;
+  PRODUCT_STATUS_PAUSED = 3;
+  PRODUCT_STATUS_ARCHIVED = 4;
+}
+
+message ProductVariant {
+  string variant_id = 1;
+  string sku = 2;
+  string name = 3; // e.g. "Red / XL"
+  map<string, string> options = 4;
+  Money price = 5;
+  Money compare_at_price = 6; // optional strikethrough price
+}
+
+message Product {
+  string product_id = 1;
+  string store_id = 2;
+  string category_id = 3;
+  string brand = 4;
+  string name = 5;
+  string slug = 6;
+  string description = 7;
+  ProductStatus status = 8;
+  Money price = 9; // base price when there are no variants
+  Money compare_at_price = 10;
+  repeated ProductVariant variants = 11;
+  repeated string image_urls = 12;
+  map<string, string> attributes = 13;
+  int64 created_at = 14;
+  int64 updated_at = 15;
+}
+
+message Category {
+  string category_id = 1;
+  string parent_category_id = 2; // empty for top level
+  string name = 3;
+  string slug = 4;
+  int32 sort_order = 5;
+  bool is_active = 6;
+}
+
+message CreateProductRequest {
+  string actor_user_id = 1; // must hold product:create for store_id
+  string store_id = 2;
+  string category_id = 3;
+  string brand = 4;
+  string name = 5;
+  string slug = 6;
+  string description = 7;
+  Money price = 8;
+  Money compare_at_price = 9;
+  repeated ProductVariant variants = 10;
+  repeated string image_urls = 11;
+  map<string, string> attributes = 12;
+}
+
+message GetProductRequest { string product_id = 1; }
+message GetProductBySlugRequest { string slug = 1; }
+
+message UpdateProductRequest {
+  string actor_user_id = 1;
+  string product_id = 2;
+  string category_id = 3;
+  string brand = 4;
+  string name = 5;
+  string description = 6;
+  ProductStatus status = 7;
+  Money price = 8;
+  Money compare_at_price = 9;
+  repeated ProductVariant variants = 10;
+  repeated string image_urls = 11;
+  map<string, string> attributes = 12;
+}
+
+message DeleteProductRequest {
+  string actor_user_id = 1;
+  string product_id = 2;
+}
+
+message ListProductsRequest {
+  PaginationRequest pagination = 1;
+  string store_id = 2;
+  string category_id = 3;
+  string search = 4;
+  ProductStatus status = 5;
+  Money min_price = 6;
+  Money max_price = 7;
+  string sort_by = 8; // "newest" | "price_asc" | "price_desc" | "name"
+}
+
+message ListProductsResponse {
+  repeated Product products = 1;
+  PaginationResponse pagination = 2;
+}
+
+message CreateCategoryRequest {
+  string parent_category_id = 1;
+  string name = 2;
+  string slug = 3;
+  int32 sort_order = 4;
+}
+
+message UpdateCategoryRequest {
+  string category_id = 1;
+  string parent_category_id = 2;
+  string name = 3;
+  int32 sort_order = 4;
+  bool is_active = 5;
+}
+
+message ListCategoriesRequest {
+  string parent_category_id = 1; // empty = all
+  bool only_active = 2;
+}
+
+message ListCategoriesResponse { repeated Category categories = 1; }
+
+message PriceItem {
+  string product_id = 1;
+  string variant_id = 2; // empty for base product
+  string store_id = 3;
+  Money price = 4;
+  bool purchasable = 5; // active product in an active store
+}
+
+message GetPricesRequest {
+  repeated string product_ids = 1;
+  repeated string variant_ids = 2;
+}
+
+message GetPricesResponse { repeated PriceItem items = 1; }

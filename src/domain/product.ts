@@ -1,12 +1,14 @@
 // Domain models for product-service.
 
-export type ProductStatus = "draft" | "active" | "archived";
+export type ProductStatus = "draft" | "active" | "paused" | "archived";
 
 export interface Category {
   id: string;
   parentId: string | null;
   slug: string;
   name: string;
+  sortOrder: number;
+  isActive: boolean;
 }
 
 export interface Brand {
@@ -20,6 +22,8 @@ export interface Product {
   storeId: string;
   categoryId: string;
   brandId: string | null;
+  /** Brand display name (proto Product.brand is a plain string). */
+  brand: string;
   slug: string;
   title: string;
   description: string;
@@ -33,6 +37,8 @@ export interface Product {
   priceMinor: number;
   compareAtPriceMinor: number | null;
   currency: string; // ISO 4217, e.g. "BDT"
+  imageUrls: string[];
+  attributes: Record<string, string>;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -41,10 +47,12 @@ export interface ProductVariant {
   id: string;
   productId: string;
   sku: string;
-  /** e.g. { size: "L", color: "Black" } */
+  name: string;
+  /** Proto "options", e.g. { size: "L", color: "Black" }. */
   attributes: Record<string, string>;
   /** Variant price override in minor units; null = use product price. */
   priceMinor: number | null;
+  compareAtPriceMinor: number | null;
   isActive: boolean;
 }
 
